@@ -68,9 +68,12 @@ export const WardenReportsPage = () => {
     fetchTransfersData();
   }, []);
 
-  const handleExportCSV = () => {
-    const csvUrl = api.getExportTransfersCSVUrl();
-    window.open(csvUrl, '_blank');
+  const handleExportCSV = async () => {
+    try {
+      await api.exportTransfersCsvFile();
+    } catch (err) {
+      console.error('Failed to export transfers CSV', err);
+    }
   };
 
   const handlePrint = () => {

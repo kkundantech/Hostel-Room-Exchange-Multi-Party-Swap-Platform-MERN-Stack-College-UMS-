@@ -141,15 +141,20 @@ export const StudentHistoryPage = () => {
                           </span>
                         </td>
                         <td className="text-right">
-                          <a
-                            href={api.downloadTransferLetter(t.id)}
-                            target="_blank"
-                            rel="noreferrer"
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await api.downloadTransferLetterFile(t.id);
+                              } catch (err) {
+                                console.error('Failed to download transfer letter PDF', err);
+                              }
+                            }}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition"
                           >
                             <Download className="w-3.5 h-3.5" />
                             <span>Download PDF</span>
-                          </a>
+                          </button>
                         </td>
                       </tr>
                     );

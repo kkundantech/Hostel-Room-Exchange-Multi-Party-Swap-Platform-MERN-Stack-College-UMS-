@@ -105,15 +105,20 @@ export const DeanDashboard = () => {
       pageTitle="Dean of Student Welfare Analytics"
       pageDescription="Read-only executive analytics on campus room exchanges, match success rates, approval trends, and occupancy distributions."
       actionButton={
-        <a
-          href={api.getExportTransfersCSVUrl()}
-          target="_blank"
-          rel="noreferrer"
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await api.exportTransfersCsvFile();
+            } catch (err) {
+              console.error('Failed to export transfers ledger CSV', err);
+            }
+          }}
           className="btn-secondary text-xs flex items-center gap-1.5 shadow-sm"
         >
           <Download className="w-4 h-4 text-slate-600" />
           <span>Export Analytics Ledger</span>
-        </a>
+        </button>
       }
     >
       <div className="space-y-6">

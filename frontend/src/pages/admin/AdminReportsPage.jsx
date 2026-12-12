@@ -257,15 +257,20 @@ export const AdminReportsPage = () => {
             </button>
 
             {/* Export CSV Button */}
-            <a
-              href={api.getReportExportCSVUrl(selectedCategory, dateRange)}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await api.exportReportCsvFile(selectedCategory, dateRange);
+                } catch (err) {
+                  console.error('Failed to export CSV report', err);
+                }
+              }}
               className="btn-primary text-xs flex items-center gap-1.5 py-1.5 px-3.5"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
-            </a>
+            </button>
           </div>
         </div>
 

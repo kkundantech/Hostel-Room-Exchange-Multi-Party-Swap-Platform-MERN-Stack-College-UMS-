@@ -94,15 +94,20 @@ export const TransfersPage = () => {
       pageTitle="Permanent Transfer Ledger"
       pageDescription="Authoritative records of completed room exchanges executed with ACID two-phase allocations and warden approval."
       actionButton={
-        <a
-          href={api.getExportTransfersCSVUrl()}
-          target="_blank"
-          rel="noreferrer"
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await api.exportTransfersCsvFile();
+            } catch (err) {
+              console.error('Failed to export transfers ledger CSV', err);
+            }
+          }}
           className="btn-secondary text-xs flex items-center gap-1.5 shadow-sm"
         >
           <Download className="w-4 h-4 text-slate-600" />
           <span>Export Ledger CSV</span>
-        </a>
+        </button>
       }
     >
       <div className="space-y-6">
@@ -193,15 +198,20 @@ export const TransfersPage = () => {
                           </span>
                         </td>
                         <td className="text-right">
-                          <a
-                            href={api.downloadTransferLetter(t.id)}
-                            target="_blank"
-                            rel="noreferrer"
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await api.downloadTransferLetterFile(t.id);
+                              } catch (err) {
+                                console.error('Failed to download transfer letter PDF', err);
+                              }
+                            }}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
                           >
                             <FileText className="w-3.5 h-3.5 text-slate-500" />
                             <span>PDF Letter</span>
-                          </a>
+                          </button>
                         </td>
                       </tr>
                     );
