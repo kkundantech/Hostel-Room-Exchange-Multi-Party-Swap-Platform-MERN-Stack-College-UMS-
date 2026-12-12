@@ -1,6 +1,6 @@
 # Django to MERN Architecture & Component Mapping
 
-This guide specifies how every Django/DRF architectural layer in `source-reference/backend/` maps cleanly into the modular Node.js + Express + Mongoose backend in `hostel-room-sharing-mern/backend/`.
+This guide specifies how every Django/DRF architectural layer in the original repository (`kkundantech/Hostel-Room-Swap`) maps cleanly into the modular Node.js + Express + Mongoose backend in `hostel-room-sharing-mern/backend/`.
 
 ---
 

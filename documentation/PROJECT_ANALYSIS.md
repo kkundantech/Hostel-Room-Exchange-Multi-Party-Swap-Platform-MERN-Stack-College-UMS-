@@ -29,14 +29,14 @@
 | **PDF & CSV Generation** | ReportLab (`SimpleDocTemplate`, `Table`) + Python `csv` | `pdfkit` / PDFKit structured tables + native Node CSV serializer |
 | **Email & Integrations** | Django SMTP / Brevo HTTP / Resend HTTP (`apps/accounts/otp.py`) + P03/ERP adapters | `nodemailer` SMTP + Brevo/Resend HTTPS `fetch` + P03/ERP mock/HTTP adapters |
 | **Security Controls** | DRF permissions, CORS headers, SimpleJWT checks | `helmet`, strict `cors` allowlist, `express-rate-limit`, `zod` strict validation, custom NoSQL `$` sanitizer, centralized safe error handler |
-| **Testing** | `pytest-django` (12 backend suites) + `vitest` (`core.test.jsx`) | `jest` + `supertest` (porting all Django functional, concurrency, & security suites) + `vitest` + ESLint + Playwright/Browser verification |
+| **Testing** | `pytest-django` (12 backend suites) + `vitest` (`core.test.jsx`) | `vitest` + `supertest` (10 backend suites / 30 integration, concurrency, migration & security tests) + `vitest` + ESLint + React Testing Library |
 
 ---
 
-## 3. Source Repository Directory Structure (`source-reference/`)
+## 3. Original Django Source Directory Structure (`Hostel-Room-Swap`)
 
 ```text
-source-reference/
+Hostel-Room-Swap/
 ├── backend/
 │   ├── config/                     # settings.py, urls.py, celery.py, wsgi.py, asgi.py
 │   ├── apps/
@@ -99,10 +99,10 @@ hostel-room-sharing-mern/
 │   │   ├── routes/                 # Express routers mounted identically to config/urls.py (/api/v1/*, /api/*)
 │   │   ├── jobs/                   # node-cron background jobs (proposal/request expiry, approval reminders)
 │   │   ├── utils/                  # crypto.js, csv.js, apiResponse.js, asyncHandler.js, requestContext.js
-│   │   ├── scripts/                # provisionSuperAdmin.js, seedDemoData.js, activateFullPipeline.js
+│   │   ├── scripts/                # provisionSuperAdmin.js, seedDemoData.js, activateFullPipeline.js, migratePostgresToMongo.js
 │   │   ├── app.js                  # Express application factory (testable without listening)
 │   │   └── server.js               # HTTP bootstrap + DB connection + cron startup + graceful shutdown
-│   ├── tests/                      # Jest + Supertest unit, integration, concurrency, and security suites
+│   ├── tests/                      # Vitest + Supertest integration, concurrency, migration, and security suites (10 files, 30 tests)
 │   ├── package.json
 │   └── .env.example
 ├── frontend/                       # Preserved React 18 SPA connected to Express APIs
