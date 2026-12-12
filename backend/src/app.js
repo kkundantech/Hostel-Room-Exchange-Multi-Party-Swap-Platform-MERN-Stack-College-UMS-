@@ -10,6 +10,7 @@ const { sanitizeRequest } = require('./middleware/sanitize');
 const { globalApiLimiter } = require('./middleware/rateLimiter');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const healthRoutes = require('./routes/health.routes');
+const apiV1Routes = require('./routes');
 
 function createApp() {
   const app = express();
@@ -37,7 +38,9 @@ function createApp() {
   app.use(healthRoutes);
   app.use('/api', globalApiLimiter);
 
-  // Domain API routers will be mounted in Phases 6-7 cleanly via src/routes/index.js
+  // Primary v1 API routes + legacy /api/auth and /api/accounts compatibility prefixes
+  app.use('/api/v1', apiV1Routes);
+  app.use('/api', apiV1Routes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
