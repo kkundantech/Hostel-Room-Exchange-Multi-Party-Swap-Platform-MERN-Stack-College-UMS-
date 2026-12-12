@@ -1,0 +1,41 @@
+{
+  "name": "hostelswap-backend",
+  "version": "1.0.0",
+  "description": "MERN Stack Backend API for HostelSwap — Hostel Room Exchange & Multi-Party Swap Platform",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "cross-env NODE_ENV=test vitest run --pool=forks",
+    "test:watch": "cross-env NODE_ENV=test vitest --pool=forks",
+    "seed": "node src/scripts/seedDemoData.js",
+    "provision:superadmin": "node src/scripts/provisionSuperAdmin.js",
+    "activate:pipeline": "node src/scripts/activateFullPipeline.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.4",
+    "morgan": "^1.10.0",
+    "multer": "^2.0.2",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.6.6",
+    "pdfkit": "^0.15.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "nodemon": "^3.1.9",
+    "supertest": "^7.0.0",
+    "vitest": "^2.1.9"
+  }
+}
