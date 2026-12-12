@@ -62,6 +62,10 @@ const login = asyncHandler(async (req, res) => {
     }
   }
 
+  // Transparently upgrade migrated Django pbkdf2_sha256 hashes to bcrypt on login
+  if (String(user.password || '').startsWith('pbkdf2_sha256$')) {
+    user.password = password;
+  }
   user.last_login = new Date();
   await user.save();
 

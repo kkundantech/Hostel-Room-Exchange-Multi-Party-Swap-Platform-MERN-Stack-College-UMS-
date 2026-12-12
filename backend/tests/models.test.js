@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const models = require('../src/models');
 
 const {
@@ -177,5 +178,25 @@ describe('Phase 5 Mongoose Models, Encryption & Partial Unique Index Invariants'
 
     await expect(Approval.create({ direct_request: r1._id, decision: 'REJECTED' })).resolves.toBeTruthy();
     await expect(Approval.create({ direct_request: r2._id, decision: 'APPROVED' })).resolves.toBeTruthy();
+  });
+
+  test('User verifies migrated Django pbkdf2_sha256 hashes cleanly without re-hashing on save', async () => {
+    const salt = 'djangotestsalt12';
+    const iterations = 10000;
+    const digest = crypto.pbkdf2Sync('LegacyPass@123', salt, iterations, 32, 'sha256').toString('base64');
+    const djangoHash = `pbkdf2_sha256$${iterations}$${salt}$${digest}`;
+
+    const user = await User.create({
+      username: 'LEGACY_SA',
+      email: 'legacysa@hostel.edu',
+      password: djangoHash,
+      role: 'SUPER_ADMIN',
+      registration_number: null,
+    });
+
+    const fetched = await User.findById(user._id).select('+password');
+    expect(fetched.password).toBe(djangoHash);
+    expect(await fetched.comparePassword('LegacyPass@123')).toBe(true);
+    expect(await fetched.comparePassword('WrongPass@123')).toBe(false);
   });
 });
