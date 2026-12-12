@@ -150,6 +150,24 @@ describe('Phase 6 Admin Pre-Authorization Rosters & Super Admin Governance', () 
         permissions: ['VIEW_AUDIT_LOGS'],
       });
     expect(admRes.status).toBe(201);
+    expect(admRes.body.name).toBe('Dean Housing');
+    expect(admRes.body.activation_status).toBe('INVITED');
+    expect(admRes.body.authorization_status).toBe('ACTIVE');
+
+    // Filter identities by activation_status & rename using name alias
+    const filteredList = await request(app)
+      .get('/api/v1/super-admin/authorized-identities/?activation_status=INVITED')
+      .set('Authorization', `Bearer ${sa.token}`);
+    expect(filteredList.status).toBe(200);
+    expect(filteredList.body.results.some((x) => x.institution_id === 'ADM501')).toBe(true);
+
+    const renameRes = await request(app)
+      .patch(`/api/v1/super-admin/authorized-identities/${admRes.body.id}/`)
+      .set('Authorization', `Bearer ${sa.token}`)
+      .send({ name: 'Dean Housing Updated' });
+    expect(renameRes.status).toBe(200);
+    expect(renameRes.body.full_name).toBe('Dean Housing Updated');
+    expect(renameRes.body.name).toBe('Dean Housing Updated');
 
     // Resend invitation must NOT expose raw OTP
     const resendRes = await request(app)
@@ -189,11 +207,18 @@ describe('Phase 6 Admin Pre-Authorization Rosters & Super Admin Governance', () 
       .set('Authorization', `Bearer ${sa.token}`);
     expect(metricsRes.status).toBe(200);
     expect(metricsRes.body.total_identities).toBeGreaterThanOrEqual(2);
+    expect(metricsRes.body.total_authorized).toBe(metricsRes.body.total_identities);
+    expect(metricsRes.body.by_role).toBeDefined();
+    expect(typeof metricsRes.body.by_role.students).toBe('number');
+    expect(metricsRes.body.by_status).toBeDefined();
+    expect(typeof metricsRes.body.by_status.active).toBe('number');
 
     const auditRes = await request(app)
-      .get('/api/v1/super-admin/audit-logs/')
+      .get('/api/v1/super-admin/audit-logs/?limit=6')
       .set('Authorization', `Bearer ${sa.token}`);
     expect(auditRes.status).toBe(200);
-    expect(auditRes.body.results.length).toBeGreaterThan(0);
+    expect(Array.isArray(auditRes.body)).toBe(true);
+    expect(auditRes.body.length).toBeGreaterThan(0);
+    expect(auditRes.body.length).toBeLessThanOrEqual(6);
   });
 });

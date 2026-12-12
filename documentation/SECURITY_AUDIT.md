@@ -1,52 +1,63 @@
 # Security Audit & Hardening Report
 
-This audit documents **security vulnerabilities and hygiene gaps identified in the original Django repository** (`source-reference/`) alongside **mandatory controls engineered into the migrated MERN application**.
+This audit documents **security vulnerabilities and hygiene gaps identified in the original Django repository** (`kkundantech/Hostel-Room-Swap`) alongside **verified security controls and dependency audits in the migrated MERN application**.
 
-> *Note*: No software system can be guaranteed 100% vulnerability-free; this report tracks verified controls, resolved findings, and residual operational risks.
+> *Note*: No software system can be guaranteed 100% vulnerability-free; this report documents verified security controls, resolved findings, audit scan results, and remaining operational risks.
 
 ---
 
-## 1. Security Findings Identified in Original Source (`source-reference/`)
+## 1. Security Findings Identified in Original Django Source (`Hostel-Room-Swap`)
 
-| ID | Severity | Source Location | Finding Description | Resolution in MERN Migration |
+| ID | Severity | Original Source Location | Finding Description | Resolution in MERN Migration |
 | :--- | :--- | :--- | :--- | :--- |
-| **SEC-01** | **CRITICAL** | `backend/config/settings.py:397-402` | Hardcoded fallback Gmail address (`EMAIL_HOST_USER`) and 16-char SMTP app password (`EMAIL_HOST_PASSWORD`) committed directly in source code defaults. | **Removed completely.** SMTP/Brevo/Resend credentials load strictly from environment variables (`process.env`). Fallback in dev/test uses safe non-credential console/memory transport. *(Source owner advised to rotate the exposed Gmail app password immediately.)* |
-| **SEC-02** | **HIGH** | `backend/apps/accounts/otp.py:678` & `views_super_admin.py` | Raw 6-digit OTPs printed via `logger.info` and returned plaintext (`active_otp` / `resend_invitation` `otp`) in Super Admin identity serializers/responses. | **Removed raw OTP logging & plaintext API exposure.** OTP codes exist only transiently inside the email dispatch helper and HMAC-SHA256 digest (`crypto.createHmac`) in MongoDB; never logged or returned in API payloads. |
-| **SEC-03** | **HIGH** | `backend/apps/accounts/views_activation.py` vs. `serializers.py` | Password minimum length inconsistency (`8` chars in activation vs `12` chars + complexity in signup/reset). | Standardize strong server-side password policy (`>= 8` chars + uppercase + lowercase + digit, matching `SetPasswordPage.jsx`, while enforcing `>= 12` complexity on signup/reset routes where modals require 12 chars — preserving both UI validations securely). |
-| **SEC-04** | **MEDIUM** | `frontend/src/pages/transfers/TransfersPage.jsx`, `AdminReportsPage.jsx`, `WardenReportsPage.jsx`, `DeanDashboard.jsx` | Direct `<a href>` / `window.open` links to protected PDF & CSV export endpoints omit `Authorization: Bearer` headers, forcing either broken downloads or weaker auth patterns. | **Fixed cleanly:** Keep strict `authenticate` middleware on all PDF/CSV endpoints AND update download buttons minimally to fetch authenticated Blob responses via `apiClient` and trigger browser file saves. |
-| **SEC-05** | **MEDIUM** | `frontend/src/components/DemoSwitcherModal.jsx` | Client bundle shows demo credentials (`Role@123`) when `VITE_ENABLE_DEMO=true`. | Keep `VITE_ENABLE_DEMO=false` mandatory in production `.env.production.example` and guard demo seeding CLI scripts against accidental production runs. |
-| **SEC-06** | **LOW** | `backend/apps/policies/views.py` / DRF defaults | Generic `drf` `ALLOWED_HOSTS=['*']` fallback in `settings.py` when env unset. | Replace with strict CORS allowlist validation (`CORS_ALLOWED_ORIGINS`) and fail-closed production secret assertions on startup (`NODE_ENV=production` rejects missing/weak `JWT_ACCESS_SECRET` / `MONGO_URI`). |
+| **SEC-01** | **CRITICAL** | `backend/config/settings.py:397-402` | Hardcoded fallback Gmail address and 16-char SMTP app password committed directly in source code defaults. | **Removed completely.** SMTP/Brevo/Resend credentials load strictly from environment variables (`process.env`). Fallback in dev/test uses safe non-credential console transport. *(Owner advised to rotate the original exposed Gmail app password & Brevo key.)* |
+| **SEC-02** | **HIGH** | `backend/apps/accounts/otp.py:678` & `views_super_admin.py` | Raw 6-digit OTPs printed via logger and returned plaintext (`active_otp` / `resend_invitation` `otp`) in Super Admin identity serializers/responses. | **Removed raw OTP logging & plaintext API exposure.** OTP codes exist only transiently in mail dispatch and as HMAC-SHA256 digests (`crypto.createHmac`) in MongoDB; redacted (`[REDACTED_IN_NON_TEST]`) in non-test logs and omitted from API JSON (`tests/adminAndSuperAdmin.test.js` asserts `otp` is `undefined`). |
+| **SEC-03** | **HIGH** | `backend/apps/accounts/views_activation.py` vs. `serializers.py` | Password minimum length inconsistency (`8` chars in activation vs `12` chars + complexity in signup/reset). | Standardized strong server-side password complexity in `validators/auth.validator.js` (`>= 8` chars + upper/lower/digit on `/activation/set-password/` and `/auth/password/change/`, `>= 12` chars on student/warden OTP signup and password reset). |
+| **SEC-04** | **MEDIUM** | `frontend/src/pages/transfers/TransfersPage.jsx`, `StudentHistoryPage.jsx`, `AdminReportsPage.jsx`, `WardenReportsPage.jsx`, `DeanDashboard.jsx` | Direct `<a href>` / `window.open` links to protected PDF & CSV export endpoints omit `Authorization: Bearer` headers. | **Fixed cleanly:** Kept strict `authenticate` JWT middleware on `/transfers/:id/letter/`, `/transfers/export-csv/`, and `/admin/reports/export-csv/`, and updated download actions via `downloadAuthenticatedFile()` in `frontend/src/services/api.js` using authenticated Axios Blob responses. |
+| **SEC-05** | **MEDIUM** | `frontend/src/components/DemoSwitcherModal.jsx` | Client bundle exposes demo credentials when `VITE_ENABLE_DEMO=true`. | Enforce `VITE_ENABLE_DEMO=false` in `.env.production.example` and guard `seedDemoData.js` against running when `NODE_ENV=production` unless `ALLOW_DEMO_SEED=true`. |
+| **SEC-06** | **LOW** | `backend/config/settings.py` & `frontend/nginx.conf` | Permissive `ALLOWED_HOSTS=['*']` fallback in Django and Nginx `/admin/` proxy that conflicted with React SPA `/admin/*` routes. | Strict CORS allowlist (`CORS_ALLOWED_ORIGINS`), mandatory production secret validation (`assertProductionSecret` in `env.js`), and removed `/admin/` proxy in `nginx.conf`. |
 
 ---
 
-## 2. Implemented MERN Security Controls Checklist
+## 2. Implemented MERN Security Controls (Verified in Automated Suite)
 
 ### A. Authentication, Password & Session Governance
-- **Password Hashing**: `bcryptjs` (`SALT_ROUNDS = 12`), constant-time comparisons, `password: { select: false }` on `User` schema so hashes never serialize.
-- **OTP Security**: `crypto.randomInt(100000, 1000000)` CSPRNG codes hashed with server pepper via `HMAC-SHA256`, 5-minute expiration, 5-attempt lockout, resend cooldown (`60s`), and one-time scoped `verification_token` (`crypto.randomBytes(32)`).
-- **Instant Session Revocation**: `session_version` claim embedded inside both Access (`12h`) and Refresh (`7d`) JWTs and checked against MongoDB on every protected request; incremented on logout, password reset, suspension, or revocation. Refresh token JTIs stored in `BlacklistedToken` with MongoDB TTL cleanup.
+- **Password Hashing (`User.js`)**: `bcryptjs` (`SALT_ROUNDS = 12`) with `password: { select: false }` stripped by `toJsonPlugin.js`. Backward-compatible `crypto.pbkdf2Sync` + `crypto.timingSafeEqual` verifier validates migrated Django `pbkdf2_sha256$` hashes and transparently upgrades them to `bcrypt` upon first login (`auth.controller.js`).
+- **OTP Security (`otp.service.js`)**: `crypto.randomInt(100000, 1000000)` CSPRNG codes hashed with `OTP_HMAC_SECRET` pepper via HMAC-SHA256, 5-minute TTL, 5-attempt lockout, 60s cooldown, and 10-minute scoped `verification_token` (`crypto.randomBytes(32)`).
+- **Instant Session Revocation (`auth.js`, `auth.service.js`)**: `session_version` embedded inside Access (`12h`) and Refresh (`7d`) JWTs and checked against MongoDB on every protected request; rotated immediately on logout, password reset, account suspension, and revocation. Refresh JTIs persisted in `BlacklistedToken` with MongoDB TTL index.
 
-### B. API & Input Hardening
-- **Helmet**: Security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, removing `X-Powered-By`).
-- **Strict CORS Allowlist**: Explicit configured origins (`localhost:3000/5173` in dev, `FRONTEND_URL` in prod), credentials controlled safely.
-- **Rate Limiting**: Tiered `express-rate-limit` policies (strict low limits on login, OTP request/verify, password reset; moderate global API limits).
-- **NoSQL Injection & Prototype Pollution Defense**: Custom Express request sanitizer stripping `$`-prefixed keys and `__proto__`/`constructor` across `req.body`, `req.query`, `req.params`, combined with strict **Zod** schemas allowing only whitelisted fields (zero mass-assignment!).
-- **Safe Error Handling**: Never leak stack traces or raw Mongo/Mongoose internal errors in API JSON; distinguish operational `4xx` validation/auth failures from scrubbed `500` server errors.
+### B. API, Input & Database Hardening
+- **Helmet & Headers**: `helmet` enabled in `app.js` with `X-Powered-By` disabled.
+- **CORS Allowlist**: Strict `cors` origin check (`config/cors.js`) rejecting disallowed browser origins (`403` verified in `tests/health.test.js`).
+- **Rate Limiting**: Tiered `express-rate-limit` rules across auth, OTP, file upload, and general API endpoints (`middleware/rateLimiter.js`).
+- **NoSQL Injection & Prototype Pollution Defense**: Recursive sanitizer (`middleware/sanitize.js`) removes `$`-prefixed keys, dotted operators, and `__proto__`/`constructor`/`prototype` across `req.body`, `req.query`, and `req.params`, paired with strict Zod schemas (`middleware/validate.js`) eliminating mass-assignment (`role` injection ignored cleanly in `tests/hostelsAndSecurityHardening.test.js`).
+- **Safe Error Handling**: Centralized `errorHandler.js` suppresses stack traces in production JSON and normalizes malformed ObjectId `CastError` -> `400/404`.
 
 ### C. File Uploads & Exports
-- **CSV Bulk Uploads**: `multer` memory storage (`2 MB` max size limit), extension & MIME validation (`.csv`, `text/csv`, `application/vnd.ms-excel`, `text/plain`), UTF-8 formula/CSV injection sanitization on generated CSV exports (neutralizing leading `=`, `+`, `-`, `@`), no unsanitized disk writes.
-- **PDF Generation**: Generated purely in memory via `pdfkit` from verified MongoDB records with sanitized filenames (`transfer_letter_<safeId>.pdf`).
+- **CSV Uploads (`middleware/upload.js`)**: Memory-only `multer` storage capped at `2 MB`, validating `.csv` extension and `text/csv` / `application/vnd.ms-excel` / `text/plain` MIME types before strict CSV parsing.
+- **CSV Formula Injection Neutralization (`utils/csv.js`)**: Escapes cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with a leading `'`, verified in `tests/hostelsAndSecurityHardening.test.js`.
+- **PDF Generation (`services/pdf.service.js`)**: Pure in-memory `pdfkit` PDF binary stream generation without shell execution or unsanitized filesystem paths.
 
 ### D. Authorization & IDOR Prevention
-- Server-side `authenticate` + `requireRoles(...)` + resource ownership/scope verification on every controller:
-  - Students can only view/withdraw their own `ExchangeRequest`, respond only to `ExchangeProposal`s containing their participant slot, and view/download their own `TransferRecord`s.
-  - Wardens are strictly scoped to their `WardenProfile.assigned_hostels` for approvals queue, request approvals/rejections, room toggles, student listings, and transfer exports (`CHIEF_WARDEN` & `HOSTEL_ADMIN` have campus-wide visibility).
-  - Cross-gender swaps are doubly blocked at request validation, matching graph construction, direct vacant-bed allocation, and atomic execution.
+- Server-side `authenticate` + `requireRoles(...)` + ownership/hostel scope enforcement across every endpoint:
+  - Students restricted to own `ExchangeRequest`, own participant proposal consent slots, and own `TransferRecord` / PDF letters.
+  - Wardens strictly scoped to `WardenProfile.assigned_hostels` across approval queues, vacant-bed assignments, occupancy views, and transfer CSVs.
+  - Cross-gender exchanges blocked across request creation, matching graph edges, direct vacant-bed approvals, and cycle execution.
 
 ---
 
-## 3. Remaining Operational Risks & Recommendations
+## 3. Dependency Vulnerability Audit (`npm audit`)
 
-1. **Source Repo Secret Rotation**: Because `source-reference` history contains an exposed SMTP app password in `backend/config/settings.py`, the repository owner should revoke and regenerate that Google App Password immediately.
-2. **TLS & Reverse Proxy**: In production deployment, run Node/Express behind an HTTPS reverse proxy (Nginx / Render / Railway TLS termination) and restrict MongoDB network access via VPC firewall & SCRAM-SHA-256 authentication.
-3. **Production Monitoring**: Forward structured JSON audit logs (`AuditEntry`) and Express HTTP logs to an external tamper-evident log sink in multi-instance deployments.
+- **Backend (`backend/`):** `npm audit --omit=dev` -> **`found 0 vulnerabilities`** (`mongoose@9.13.4`, `zod@4.6.7`, `nodemailer@10.6.6`, `node-cron@4.6.0`, `express@4.21.2`, `helmet@8.0.0`, `pdfkit@0.15.0`).
+- **Frontend (`frontend/`):** Executed non-breaking `npm audit fix` (upgrading `follow-redirects`, `cross-spawn`, and `ws` cleanly). Remaining reported advisories are:
+  - `react-router` / `react-router-dom` (`6.x` -> `7.18.7` requires major breaking upgrade): **Mitigated residual risk** — the frontend runs purely as a client-side Vite SPA without React Router SSR hydration (`deserializeErrors`) or untrusted user-controlled `<Link>`/`redirect()` targets; upgrade scheduled as a tracked post-migration task to avoid breaking React 18 UI behavior during strict 1:1 migration.
+  - Dev-only build/test packages (`esbuild`/`vite`/`vitest`/`tinypool`): Not shipped in the production `dist/` static bundle served by Nginx/Vercel.
+
+---
+
+## 4. Remaining Operational Risks & Recommendations
+
+1. **Credential Rotation**: Any Gmail SMTP App Password, Brevo API key, or PostgreSQL credential previously exposed in the original Django repository history (`Hostel-Room-Swap`) or local setup chats must be rotated before production deployment.
+2. **Replica Set Deployment (`rs0`)**: Deploy MongoDB as a replica set (`rs0`) in production (`MONGO_URI=...?replicaSet=rs0`) so `withDbTransaction()` uses native multi-document ACID transactions alongside the pessimistic `execution_lock` CAS guard.
+3. **Production Secret Isolation**: Ensure `.env` files stay excluded from Git (`.gitignore` excludes `.env`, `.env.*`, `!.env.example`, `backend/.env`) and inject `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `OTP_HMAC_SECRET`, and `MONGO_URI` (>= 32 chars) via hosting platform secrets.
+4. **Live Headless Browser Regression**: Automated Chrome DevTools browser walkthrough could not execute in this environment due to missing Chrome remote debugging socket; complete an interactive/Playwright pass across all role portals before public rollout.

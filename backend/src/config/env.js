@@ -1,11 +1,13 @@
 const path = require('path');
 const dotenv = require('dotenv');
 
-dotenv.config({ path: path.resolve(process.cwd(), '.env') });
-
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const IS_PRODUCTION = NODE_ENV === 'production';
 const IS_TEST = NODE_ENV === 'test';
+
+if (!IS_TEST) {
+  dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+}
 
 function assertProductionSecret(name, minLength = 32) {
   const val = process.env[name];

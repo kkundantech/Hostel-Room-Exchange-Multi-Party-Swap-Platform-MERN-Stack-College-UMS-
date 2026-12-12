@@ -45,6 +45,7 @@ const superAdminAddAdminSchema = z.object({
 
 const updateAuthorizedIdentitySchema = z.object({
   full_name: z.string().trim().min(1).optional(),
+  name: z.string().trim().min(1).optional(),
   trusted_email: z.string().trim().toLowerCase().email().optional(),
   role: z.string().trim().optional(),
   gender: z.enum([...Object.values(GENDERS), '']).optional(),

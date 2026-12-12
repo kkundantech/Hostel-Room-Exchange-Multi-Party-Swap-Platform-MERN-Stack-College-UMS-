@@ -10,7 +10,8 @@
     "test:watch": "cross-env NODE_ENV=test vitest --pool=forks",
     "seed": "node src/scripts/seedDemoData.js",
     "provision:superadmin": "node src/scripts/provisionSuperAdmin.js",
-    "activate:pipeline": "node src/scripts/activateFullPipeline.js"
+    "activate:pipeline": "node src/scripts/activateFullPipeline.js",
+    "migrate:postgres": "node src/scripts/migratePostgresToMongo.js"
   },
   "engines": {
     "node": ">=20.0.0"

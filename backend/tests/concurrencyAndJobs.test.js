@@ -178,6 +178,10 @@ describe('Phase 7 Concurrency Guards, Reconciliation, Analytics, Integrations & 
     expect(anRes.status).toBe(200);
     expect(anRes.body.by_cycle_length).toHaveLength(4);
     expect(anRes.body.hostel_stats[0].code).toBe('BH1');
+    expect(anRes.body.hostel_stats[0].hostel_code).toBe('BH1');
+    expect(anRes.body.hostel_stats[0].hostel_name).toBeTruthy();
+    expect(anRes.body.exchange_requests).toBeDefined();
+    expect(anRes.body.proposals).toBeDefined();
 
     const trRes = await request(app).get('/api/v1/admin/analytics/trend/').set('Authorization', `Bearer ${token}`);
     expect(trRes.status).toBe(200);
