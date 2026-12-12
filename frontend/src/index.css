@@ -1,0 +1,213 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply antialiased font-sans bg-slate-50 text-slate-800;
+  }
+
+  /* Form dropdown options */
+  select, select option {
+    color: #000000 !important;
+  }
+}
+
+/* Professional card and panel styles */
+.app-card {
+  @apply bg-white border border-slate-200/80 rounded-xl shadow-sm;
+}
+
+/* Modern interactive card lift and focus micro-interactions */
+.card-interactive {
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-interactive:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
+  border-color: rgba(251, 193, 136, 0.8);
+}
+
+.glass-card {
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08);
+}
+
+.glass-card-dark {
+  background-color: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+}
+
+/* Universal Form and Button Design System */
+.input-field {
+  @apply w-full bg-slate-50/70 border border-slate-200/90 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#f78c30] focus:ring-2 focus:ring-[#f78c30]/20 transition-all duration-150;
+}
+.input-field:hover {
+  @apply border-slate-300 bg-slate-50;
+}
+.input-field:focus {
+  @apply bg-white border-[#f78c30] ring-2 ring-[#f78c30]/20;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#f78c30] to-[#f99b4a] hover:from-[#e27518] hover:to-[#f78c30] shadow-sm hover:shadow-md active:scale-[0.98] transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-slate-300 shadow-sm active:scale-[0.98] transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.btn-danger {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-sm active:scale-[0.98] transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.app-card-header {
+  @apply px-6 py-4 border-b border-slate-100 flex items-center justify-between;
+}
+
+.app-card-body {
+  @apply p-6;
+}
+
+/* Subtle clean table styles */
+.app-table th {
+  @apply px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider bg-slate-50 border-b border-slate-200 text-left;
+}
+
+.app-table td {
+  @apply px-4 py-3.5 text-sm text-slate-700 border-b border-slate-100;
+}
+
+.app-table tr:hover td {
+  @apply bg-slate-50/60;
+}
+
+/* Status badges */
+.badge {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+}
+
+.badge-open {
+  @apply bg-orange-50 text-[#e27518] border border-orange-200;
+}
+
+.badge-lpu {
+  @apply bg-orange-50 text-[#e27518] border border-orange-200 font-semibold;
+}
+
+.btn-lpu {
+  @apply bg-[#f78c30] hover:bg-[#e27518] text-white shadow-md shadow-[#f78c30]/25 transition font-semibold;
+}
+
+.badge-pending {
+  @apply bg-amber-50 text-amber-700 border border-amber-200;
+}
+
+.badge-success {
+  @apply bg-emerald-50 text-emerald-700 border border-emerald-200;
+}
+
+.badge-danger {
+  @apply bg-rose-50 text-rose-700 border border-rose-200;
+}
+
+.badge-neutral {
+  @apply bg-slate-100 text-slate-700 border border-slate-200;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Independent sidebar scrolling with overscroll containment */
+.sidebar-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.sidebar-scroll-light {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.sidebar-scroll-light::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar-scroll-light::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.sidebar-scroll-light::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ==========================================================================
+   Universal High-Contrast Text Selection Across Entire Application
+   Ensures text selected by the user is ALWAYS pure black (#000000)
+   on top of the soft LPU Orange highlight (#fed7aa).
+   Placed outside @layer to guarantee absolute author stylesheet precedence.
+   ========================================================================== */
+::selection,
+*::selection,
+::-moz-selection,
+*::-moz-selection,
+html *::selection,
+body *::selection,
+div::selection,
+p::selection,
+span::selection,
+h1::selection,
+h2::selection,
+h3::selection,
+h4::selection,
+h5::selection,
+h6::selection,
+a::selection,
+button::selection,
+label::selection,
+input::selection,
+textarea::selection,
+li::selection,
+th::selection,
+td::selection,
+strong::selection,
+b::selection,
+em::selection {
+  background-color: #fed7aa !important; /* Soft LPU Orange highlight */
+  color: #000000 !important;            /* Solid pure black text */
+  -webkit-text-fill-color: #000000 !important;
+  text-shadow: none !important;
+}
+
+

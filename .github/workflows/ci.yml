@@ -1,0 +1,77 @@
+name: HostelSwap MERN CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  backend-test:
+    name: Express API & MongoDB Tests
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+
+    defaults:
+      run:
+        working-directory: ./backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Run Vitest backend integration & security suite
+        env:
+          NODE_ENV: test
+          MONGO_TEST_URI: mongodb://127.0.0.1:27017/hostel_exchange_ci_test
+          JWT_ACCESS_SECRET: ci-test-access-secret-key-min-32-characters
+          JWT_REFRESH_SECRET: ci-test-refresh-secret-key-min-32-characters
+          OTP_HMAC_SECRET: ci-test-otp-hmac-secret-key-min-32-characters
+        run: npm test
+
+      - name: Audit high/critical vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
+
+  frontend-test:
+    name: React Lint, Vitest & Vite Build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ./frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Vitest unit tests
+        run: npm test
+
+      - name: Build production Vite bundle
+        run: npm run build
