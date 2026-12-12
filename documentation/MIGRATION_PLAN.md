@@ -9,8 +9,8 @@
 | **Phase 3: Docs & Plan** | `feature/repository-audit` -> `develop` | Complete all 9 docs in `documentation/`, feature traceability matrix, DB & API mappings | All 9 docs reviewed & pushed to `develop` |
 | **Phase 4: MERN Scaffold & MongoDB** | `feature/backend-migration` -> `develop` | Initialize modular `backend/` + preserved `frontend/` + MongoDB replica set (`rs0`) + CI skeleton | `frontend` Vitest/lint/build green; `backend` health & MongoDB ping pass |
 | **Phase 5: Models & Seed Scripts** | `feature/mongodb-integration` -> `develop` | Implement all 20 Mongoose models, partial unique indexes, connection manager, & CLI seeders | Indexes built; `seedDemoData` runs idempotently with zero orphan allocations |
-| **Phase 6: Auth, OTP & Governance** | `feature/authentication` -> `develop` | Implement bcrypt, JWT + `session_version` revocation, RBAC, OTP HMAC challenges, Super Admin & Roster APIs | Auth, OTP signup/activation/reset, Super Admin, & permission Jest suites pass |
-| **Phase 7: Core APIs & Swap Engine** | `feature/core-apis` -> `develop` | Hostels/Rooms/Beds, Policy engine+simulator, Requests+Browse, DFS Matching Engine (`2..5`), Proposals, Two-Phase Atomic Approval + Direct Vacant Bed, PDF Transfers, Audit, Notifications, Analytics, Integrations, Cron jobs | Full Django parity test suite ported to Jest + Supertest & concurrency race tests pass |
+| **Phase 6: Auth, OTP & Governance** | `feature/authentication` -> `develop` | Implement bcrypt, JWT + `session_version` revocation, RBAC, OTP HMAC challenges, Super Admin & Roster APIs | Auth, OTP signup/activation/reset, Super Admin, & permission Vitest suites pass |
+| **Phase 7: Core APIs & Swap Engine** | `feature/core-apis` -> `develop` | Hostels/Rooms/Beds, Policy engine+simulator, Requests+Browse, DFS Matching Engine (`2..5`), Proposals, Two-Phase Atomic Approval + Direct Vacant Bed, PDF Transfers, Audit, Notifications, Analytics, Integrations, Cron jobs | Full Django parity test suite ported to Vitest + Supertest & concurrency race tests pass |
 | **Phase 8: Frontend Integration** | `feature/frontend-integration` -> `develop` | Connect Vite proxy/API URL, fix authenticated PDF/CSV downloads (blob download instead of unauthenticated `<a href>`), verify all portals load without regression | Zero console errors; all forms/modals/tables/downloads functional |
 | **Phase 9: Security Hardening & Audits** | `feature/testing` -> `develop` | Helmet, strict CORS, rate limiting, NoSQL `$` sanitization, `npm audit`, security test suite, update `SECURITY_AUDIT.md` | All negative security tests pass; zero critical leaks |
 | **Phase 10: E2E & Visual Verification** | `feature/testing` -> `develop` | Live browser E2E walkthrough across Student, Warden, Admin, Super Admin, Dean across Desktop & Mobile viewports | Visual & functional parity verified in real Chrome browser |
@@ -56,6 +56,6 @@
 
 ## 4. Rollback Strategy
 
-- Original `source-reference/` repository remains untouched and isolated as backup/reference at all times.
+- Original `kkundantech/Hostel-Room-Swap` repository remains untouched and isolated as read-only reference at all times.
 - Each phase executes on an isolated `feature/*` branch off `develop`; failed tests or broken refactors revert cleanly to the last verified `develop` commit without touching `main`.
 - `main` only receives verified fast-forward or reviewable merge commits from `develop`.

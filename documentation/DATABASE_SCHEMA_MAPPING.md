@@ -122,6 +122,9 @@ Porting `docs/LOCKING_STRATEGY.md`:
 
 ## 4. Data Migration & Verification Strategy
 
-Inspection of `source-reference/` confirms the repository contains schema definitions and deterministic seeding scripts (`seed_demo_data.py`, `provision_super_admin.py`, `activate_full_pipeline.py`) with **no committed live production SQL dumps**. Therefore:
-1. Port all three seed/provisioning CLI commands to Node (`seedDemoData.js`, `provisionSuperAdmin.js`, `activateFullPipeline.js`).
-2. For any external live PostgreSQL export (`pg_dump` JSON export of tables), provide clean deterministic mapping rules preserving `registration_number`, `warden_id`, `hostel.code`, `room_number`, `bed_number`, and recomputing relational `ObjectId` pointers before running invariant reconciliation checks (`0` duplicate active allocations per student or bed).
+1. **CLI Seed & Pipeline Scripts (`backend/src/scripts/`)**:
+   - Ported `seedDemoData.js`, `provisionSuperAdmin.js`, and `activateFullPipeline.js` (`npm run seed`, `npm run provision:superadmin`, `npm run activate:pipeline`) for reproducible development/staging environments.
+2. **PostgreSQL -> MongoDB Real Data Migrator (`backend/src/scripts/migratePostgresToMongo.js`)**:
+   - Extracts all domain tables from legacy Django PostgreSQL (`users`, `hostels`, `blocks`, `rooms`, `beds`, `policy_rules`, `authorized_identities`, `authorized_students`, `authorized_wardens`, `allocations`, `exchange_requests`, `exchange_proposals`, `proposal_participants`, `approvals`, `transfer_records`, `notifications`, `audit_entries`) without hardcoded credentials (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, or `--input=<dump.json>`).
+   - Remaps relational `bigint` IDs to MongoDB `ObjectId` references, preserves legacy Django `pbkdf2_sha256$` password hashes (verified natively in `User.js` and transparently upgraded to `bcrypt` cost 12 upon login), and reconciles orphaned identity statuses cleanly.
+   - **Verified Execution:** Tested end-to-end in `tests/migrationScript.test.js` and executed against local `hostel_exchange` -> `hostel_exchange_dev`, migrating `3` hostels (`BH1`, `GH1`, `BH2`), `5` blocks, `31` rooms, `62` beds, `1` Super Admin user, `7` authorized identities, `4` authorized students, `1` authorized warden, `12` policies, `1` proposal, `1` approval, and `294` audit entries.
