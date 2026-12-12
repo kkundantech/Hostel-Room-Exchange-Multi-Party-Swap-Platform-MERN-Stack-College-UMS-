@@ -112,6 +112,21 @@ apiClient.interceptors.response.use(
   }
 );
 
+const downloadAuthenticatedFile = async (relativeUrl, defaultFilename) => {
+  const response = await apiClient.get(relativeUrl, { responseType: 'blob' });
+  const disposition = response.headers?.['content-disposition'] || '';
+  const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";\r\n"]+)/i);
+  const filename = match ? decodeURIComponent(match[1].replace(/"/g, '')) : defaultFilename;
+  const blobUrl = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+};
+
 export const api = {
   // Auth
   login: async (identifier, password) => {
@@ -216,7 +231,11 @@ export const api = {
   // Transfers & Audit
   getTransfers: async (params) => (await apiClient.get('/transfers/', { params })).data,
   downloadTransferLetter: (id) => `${API_BASE}/transfers/${id}/letter/`,
+  downloadTransferLetterFile: (id) =>
+    downloadAuthenticatedFile(`/transfers/${id}/letter/`, `transfer-letter-${id}.pdf`),
   getExportTransfersCSVUrl: () => `${API_BASE}/transfers/export-csv/`,
+  exportTransfersCsvFile: () =>
+    downloadAuthenticatedFile('/transfers/export-csv/', 'transfers_ledger.csv'),
   getAuditLogs: async (params) => (await apiClient.get('/audit-logs/', { params })).data,
 
   // Analytics
@@ -385,6 +404,11 @@ export const api = {
   generateAdminReport: async (data) => (await apiClient.post('/admin/reports/', data)).data,
   getReportExportCSVUrl: (category = 'EXCHANGE_REQUESTS', dateRange = '30D') => 
     `${API_BASE}/admin/reports/export-csv/?category=${category}&date_range=${dateRange}`,
+  exportReportCsvFile: (category = 'EXCHANGE_REQUESTS', dateRange = '30D') =>
+    downloadAuthenticatedFile(
+      `/admin/reports/export-csv/?category=${encodeURIComponent(category)}&date_range=${encodeURIComponent(dateRange)}`,
+      `report_${category}.csv`
+    ),
 
   // Centralized OTP Activation Workflow (All Roles)
   requestActivationOtp: async (data) =>
