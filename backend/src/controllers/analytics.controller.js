@@ -65,20 +65,30 @@ async function computeCampusAnalytics() {
     );
     const hBeds = beds.filter((b) => hRoomIds.has(String(b.room)));
     const occupied = hBeds.filter((b) => activeBedSet.has(String(b._id))).length;
+    const vacant = Math.max(0, hBeds.length - occupied);
+    const occupancyRate = hBeds.length > 0 ? Math.round((occupied / hBeds.length) * 100) : 0;
     return {
       id: String(h._id),
+      hostel_id: String(h._id),
       name: h.name,
+      hostel_name: h.name,
       code: h.code,
+      hostel_code: h.code,
       category: h.hostel_category,
       total_beds: hBeds.length,
       occupied,
-      vacant: Math.max(0, hBeds.length - occupied),
+      occupied_beds: occupied,
+      vacant,
+      vacant_beds: vacant,
+      occupancy_rate: occupancyRate,
     };
   });
 
   const totalBeds = beds.length;
   const occupiedBeds = activeAllocs.length;
   const campusOccupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
+  const pendingAcceptanceCount = proposals.filter((p) => p.status === PROPOSAL_STATUSES.PENDING_ACCEPTANCE).length;
+  const pendingApprovalCount = proposals.filter((p) => p.status === PROPOSAL_STATUSES.PENDING_APPROVAL).length;
 
   return {
     overview: {
@@ -97,6 +107,20 @@ async function computeCampusAnalytics() {
       occupied_beds: occupiedBeds,
       vacant_beds: Math.max(0, totalBeds - occupiedBeds),
       campus_occupancy_rate: campusOccupancyRate,
+      occupancy_rate: campusOccupancyRate,
+    },
+    exchange_requests: {
+      total: totalRequests,
+      open: openRequests,
+      matched: matchedRequests,
+      completed: completedRequests,
+    },
+    proposals: {
+      total: proposals.length,
+      pending_acceptance: pendingAcceptanceCount,
+      pending_approval: pendingApprovalCount,
+      completed: approvedCount,
+      rejected: rejectedCount,
     },
     // Top-level aliases expected directly by DeanDashboard.jsx & AnalyticsPage.jsx
     total_requests: totalRequests,

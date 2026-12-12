@@ -2,6 +2,7 @@ const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { paginateArray } = require('../utils/pagination');
 const { parseCsvRows } = require('../utils/csv');
+const { maskEmail } = require('../utils/crypto');
 const AuthorizedIdentity = require('../models/AuthorizedIdentity');
 const AuthorizedStudent = require('../models/AuthorizedStudent');
 const AuthorizedWarden = require('../models/AuthorizedWarden');
@@ -24,11 +25,49 @@ const {
 const { resolveHostelsFromInputs, assertSingleWardenPerHostel } = require('../services/wardenSync.service');
 const { logAudit } = require('../services/audit.service');
 
+function serializeIdentity(doc) {
+  const json = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
+  const accStatus = json.account_status || ACCOUNT_STATUSES.INVITED;
+  let activationStatus = 'INVITED';
+  if (accStatus === ACCOUNT_STATUSES.ACTIVE) activationStatus = 'ACTIVE';
+  else if (accStatus === ACCOUNT_STATUSES.PENDING_VERIFICATION) activationStatus = 'PENDING_ACTIVATION';
+  else if (accStatus === ACCOUNT_STATUSES.SUSPENDED) activationStatus = 'SUSPENDED';
+  else if (accStatus === ACCOUNT_STATUSES.REVOKED) activationStatus = 'REVOKED';
+
+  const authorizationStatus =
+    accStatus === ACCOUNT_STATUSES.SUSPENDED
+      ? 'SUSPENDED'
+      : accStatus === ACCOUNT_STATUSES.REVOKED
+        ? 'REVOKED'
+        : 'ACTIVE';
+
+  return {
+    ...json,
+    name: json.full_name || '',
+    masked_email: maskEmail(json.trusted_email || ''),
+    activation_status: activationStatus,
+    authorization_status: authorizationStatus,
+  };
+}
+
 const listIdentities = asyncHandler(async (req, res) => {
-  const { role, status, search } = req.query;
+  const { role, status, activation_status, authorization_status, search } = req.query;
   const query = {};
   if (role && role !== 'ALL') query.role = role.toUpperCase();
-  if (status && status !== 'ALL') query.account_status = status.toUpperCase();
+  const rawStatus = activation_status || status;
+  if (rawStatus && rawStatus !== 'ALL') {
+    const cleanStatus = rawStatus.toUpperCase();
+    query.account_status =
+      cleanStatus === 'PENDING_ACTIVATION' ? ACCOUNT_STATUSES.PENDING_VERIFICATION : cleanStatus;
+  }
+  if (authorization_status && authorization_status !== 'ALL') {
+    const cleanAuth = authorization_status.toUpperCase();
+    if (cleanAuth === 'ACTIVE') {
+      query.account_status = { $nin: [ACCOUNT_STATUSES.SUSPENDED, ACCOUNT_STATUSES.REVOKED] };
+    } else {
+      query.account_status = cleanAuth;
+    }
+  }
   if (search) {
     const q = String(search).trim();
     const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
@@ -40,7 +79,7 @@ const listIdentities = asyncHandler(async (req, res) => {
   }
 
   const list = await AuthorizedIdentity.find(query).sort({ created_at: -1 });
-  return res.status(200).json(paginateArray(list.map((d) => d.toJSON()), req));
+  return res.status(200).json(paginateArray(list.map((d) => serializeIdentity(d)), req));
 });
 
 const getIdentity = asyncHandler(async (req, res) => {
@@ -48,11 +87,14 @@ const getIdentity = asyncHandler(async (req, res) => {
   if (!identity) {
     throw new ApiError(404, 'Authorized identity not found.');
   }
-  return res.status(200).json(identity.toJSON());
+  return res.status(200).json(serializeIdentity(identity));
 });
 
 const addStudentIdentity = asyncHandler(async (req, res) => {
-  const data = req.body;
+  const data = { ...req.body };
+  if (data.name !== undefined && data.full_name === undefined) {
+    data.full_name = data.name;
+  }
   const regNo = data.registration_number.toUpperCase();
   const email = data.email.toLowerCase();
 
@@ -123,12 +165,14 @@ const addStudentIdentity = asyncHandler(async (req, res) => {
     req,
   });
 
-  const json = identity.toJSON();
-  return res.status(201).json({ ...json, name: identity.full_name });
+  return res.status(201).json(serializeIdentity(identity));
 });
 
 const addWardenIdentity = asyncHandler(async (req, res) => {
-  const data = req.body;
+  const data = { ...req.body };
+  if (data.name !== undefined && data.full_name === undefined) {
+    data.full_name = data.name;
+  }
   const wardenId = data.warden_id.toUpperCase();
   const email = data.email.toLowerCase();
 
@@ -186,12 +230,14 @@ const addWardenIdentity = asyncHandler(async (req, res) => {
     req,
   });
 
-  const json = identity.toJSON();
-  return res.status(201).json({ ...json, name: identity.full_name });
+  return res.status(201).json(serializeIdentity(identity));
 });
 
 const addAdminIdentity = asyncHandler(async (req, res) => {
-  const data = req.body;
+  const data = { ...req.body };
+  if (data.name !== undefined && data.full_name === undefined) {
+    data.full_name = data.name;
+  }
   const staffId = data.staff_id.toUpperCase();
   const email = data.email.toLowerCase();
 
@@ -221,8 +267,7 @@ const addAdminIdentity = asyncHandler(async (req, res) => {
     req,
   });
 
-  const json = identity.toJSON();
-  return res.status(201).json({ ...json, name: identity.full_name });
+  return res.status(201).json(serializeIdentity(identity));
 });
 
 const updateIdentity = asyncHandler(async (req, res) => {
@@ -231,7 +276,10 @@ const updateIdentity = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'Authorized identity not found.');
   }
 
-  const data = req.body;
+  const data = { ...req.body };
+  if (data.name !== undefined && data.full_name === undefined) {
+    data.full_name = data.name;
+  }
 
   if (identity.role === ROLES.STUDENT && (data.initial_hostel_code !== undefined || data.initial_room !== undefined || data.initial_bed !== undefined)) {
     const nextH = data.initial_hostel_code ?? identity.initial_hostel_code;
@@ -354,7 +402,7 @@ const updateIdentity = asyncHandler(async (req, res) => {
     req,
   });
 
-  return res.status(200).json(identity.toJSON());
+  return res.status(200).json(serializeIdentity(identity));
 });
 
 const deleteIdentity = asyncHandler(async (req, res) => {
@@ -635,7 +683,11 @@ const getSuperAdminAuditLogs = asyncHandler(async (req, res) => {
   }
 
   const logs = await AuditEntry.find(query).sort({ created_at: -1 }).limit(300);
-  return res.status(200).json(paginateArray(logs.map((l) => l.toJSON()), req));
+  if (req.query.page !== undefined || req.query.page_size !== undefined) {
+    return res.status(200).json(paginateArray(logs.map((l) => l.toJSON()), req));
+  }
+  const limit = Math.min(300, Math.max(1, Number.parseInt(req.query.limit, 10) || 100));
+  return res.status(200).json(logs.slice(0, limit).map((l) => l.toJSON()));
 });
 
 const getSuperAdminMetrics = asyncHandler(async (_req, res) => {
@@ -650,6 +702,7 @@ const getSuperAdminMetrics = asyncHandler(async (_req, res) => {
     wardenCount,
     chiefWardenCount,
     adminCount,
+    superAdminCount,
     deanCount,
     auditCount,
     activeProposalsCount,
@@ -664,12 +717,32 @@ const getSuperAdminMetrics = asyncHandler(async (_req, res) => {
     AuthorizedIdentity.countDocuments({ role: ROLES.WARDEN }),
     AuthorizedIdentity.countDocuments({ role: ROLES.CHIEF_WARDEN }),
     AuthorizedIdentity.countDocuments({ role: ROLES.HOSTEL_ADMIN }),
+    AuthorizedIdentity.countDocuments({ role: ROLES.SUPER_ADMIN }),
     AuthorizedIdentity.countDocuments({ role: ROLES.DEAN }),
     AuditEntry.countDocuments(),
     ExchangeProposal.countDocuments({ status: { $in: ['PENDING_ACCEPTANCE', 'PENDING_APPROVAL'] } }),
   ]);
 
+  const activationRate =
+    totalIdentities > 0 ? Math.round((activeCount / totalIdentities) * 1000) / 10 : 0;
+
   return res.status(200).json({
+    // Exact Django response shape consumed by SuperAdminDashboard.jsx
+    total_authorized: totalIdentities,
+    by_role: {
+      students: studentCount,
+      wardens: wardenCount + chiefWardenCount,
+      admins: adminCount + superAdminCount + deanCount,
+    },
+    by_status: {
+      active: activeCount,
+      pending_activation: pendingVerificationCount,
+      invited: invitedCount,
+      suspended: suspendedCount,
+      revoked: revokedCount,
+    },
+    activation_rate: activationRate,
+    // Detailed MERN summary fields
     total_identities: totalIdentities,
     active_accounts: activeCount,
     invited_accounts: invitedCount,
@@ -684,6 +757,7 @@ const getSuperAdminMetrics = asyncHandler(async (_req, res) => {
       WARDEN: wardenCount,
       CHIEF_WARDEN: chiefWardenCount,
       HOSTEL_ADMIN: adminCount,
+      SUPER_ADMIN: superAdminCount,
       DEAN: deanCount,
     },
   });
