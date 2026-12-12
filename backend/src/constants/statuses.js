@@ -1,0 +1,101 @@
+/**
+ * Domain enumerations and workflow state constants matching the Django models 1:1.
+ */
+const ACCOUNT_STATUSES = Object.freeze({
+  INVITED: 'INVITED',
+  PENDING_VERIFICATION: 'PENDING_VERIFICATION',
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  REVOKED: 'REVOKED',
+});
+
+const AUTHORIZATION_STATUSES = Object.freeze({
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  REVOKED: 'REVOKED',
+});
+
+const GENDERS = Object.freeze({
+  MALE: 'MALE',
+  FEMALE: 'FEMALE',
+  OTHER: 'OTHER',
+});
+
+const HOSTEL_CATEGORIES = Object.freeze({
+  BOYS: 'BOYS',
+  GIRLS: 'GIRLS',
+});
+
+const BLOCK_GENDER_RESTRICTIONS = Object.freeze({
+  BOYS: 'BOYS',
+  GIRLS: 'GIRLS',
+  COED: 'COED',
+});
+
+const ROOM_TYPES = Object.freeze({
+  SINGLE: 'SINGLE',
+  DOUBLE: 'DOUBLE',
+  TRIPLE: 'TRIPLE',
+  QUAD: 'QUAD',
+});
+
+const ROOM_TYPE_DISPLAY = Object.freeze({
+  SINGLE: 'Single Seater (1-Bed)',
+  DOUBLE: 'Double Seater (2-Bed)',
+  TRIPLE: 'Triple Seater (3-Bed)',
+  QUAD: 'Four Seater (4-Bed)',
+});
+
+const REQUEST_STATUSES = Object.freeze({
+  OPEN: 'OPEN',
+  MATCHED: 'MATCHED',
+  WITHDRAWN: 'WITHDRAWN',
+  EXPIRED: 'EXPIRED',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+});
+
+const PROPOSAL_STATUSES = Object.freeze({
+  PENDING_ACCEPTANCE: 'PENDING_ACCEPTANCE',
+  PENDING_APPROVAL: 'PENDING_APPROVAL',
+  EXECUTING: 'EXECUTING',
+  APPROVED: 'APPROVED',
+  DECLINED: 'DECLINED',
+  REJECTED: 'REJECTED',
+  EXPIRED: 'EXPIRED',
+});
+
+const APPROVAL_DECISIONS = Object.freeze({
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+});
+
+const TRANSFER_TYPES = Object.freeze({
+  CYCLE: 'CYCLE',
+  DIRECT: 'DIRECT',
+});
+
+const OTP_PURPOSES = Object.freeze({
+  STUDENT_SIGNUP: 'STUDENT_SIGNUP',
+  WARDEN_SIGNUP: 'WARDEN_SIGNUP',
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  ACCOUNT_ACTIVATION: 'ACCOUNT_ACTIVATION',
+});
+
+const EMAIL_OUTBOX_LOGS = [];
+
+module.exports = {
+  ACCOUNT_STATUSES,
+  AUTHORIZATION_STATUSES,
+  GENDERS,
+  HOSTEL_CATEGORIES,
+  BLOCK_GENDER_RESTRICTIONS,
+  ROOM_TYPES,
+  ROOM_TYPE_DISPLAY,
+  REQUEST_STATUSES,
+  PROPOSAL_STATUSES,
+  APPROVAL_DECISIONS,
+  TRANSFER_TYPES,
+  OTP_PURPOSES,
+  EMAIL_OUTBOX_LOGS,
+};
