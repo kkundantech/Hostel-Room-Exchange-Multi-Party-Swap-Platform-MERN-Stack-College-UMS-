@@ -8,6 +8,7 @@ let topologySupportsTransactions = false;
  * Connect to MongoDB and detect whether the target cluster is a replica set.
  */
 async function connectDatabase(uri = env.mongoUri) {
+  require('../models');
   if (mongoose.connection.readyState === 1) {
     return mongoose.connection;
   }
